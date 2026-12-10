@@ -8,6 +8,13 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClient;
+
 import java.time.Duration;
 
 import tools.jackson.core.type.TypeReference;
@@ -16,6 +23,9 @@ import tools.jackson.databind.ObjectMapper;
 import es.deusto.sd.auctions.client.data.Article;
 import es.deusto.sd.auctions.client.data.Category;
 import es.deusto.sd.auctions.client.data.Credentials;
+import es.deusto.sd.ecoembes.client.data.DumpsterDTO;
+import es.deusto.sd.ecoembes.client.data.LoginRequestDTO;
+import io.swagger.v3.oas.models.media.MediaType;
 
 @Component
 public class HttpServiceProxy implements IEcoembesServiceProxy {

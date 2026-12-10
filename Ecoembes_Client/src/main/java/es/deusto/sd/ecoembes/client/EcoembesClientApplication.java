@@ -1,4 +1,12 @@
-package es.deusto.sd.ecoembes.client.application;
+package es.deusto.sd.ecoembes.client;
+
+import javax.swing.SwingUtilities;
+
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.context.ConfigurableApplicationContext;
+
+import es.deusto.sd.ecoembes.client.swing.SwingClientGUI;
 
 @SpringBootApplication
 public class EcoembesClientApplication {

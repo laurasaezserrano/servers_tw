@@ -1,8 +1,6 @@
-package es.deusto.ingenieria.sd.ecoembes.dto;
+package es.deusto.sd.ecoembes.client.data;
 
 import java.time.LocalDate;
-
-import es.deusto.ingenieria.sd.ecoembes.entity.FillLevel;
 
 public class DumpsterUsageDTO {
 	private LocalDate date;

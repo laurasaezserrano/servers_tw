@@ -1,5 +1,18 @@
 package es.deusto.sd.ecoembes.client.swing;
 
+import java.time.LocalDate;
+import java.util.List;
+
+import org.springframework.stereotype.Component;
+
+import es.deusto.sd.ecoembes.client.data.DumpsterCreationDTO;
+import es.deusto.sd.ecoembes.client.data.DumpsterDTO;
+import es.deusto.sd.ecoembes.client.data.DumpsterUsageDTO;
+import es.deusto.sd.ecoembes.client.data.FillLevel;
+import es.deusto.sd.ecoembes.client.data.PlantCapacityDTO;
+import es.deusto.sd.ecoembes.client.data.RecyclingPlantDTO;
+import es.deusto.sd.ecoembes.client.proxies.IEcoembesServiceProxy;
+
 @Component
 public class SwingClientController {
 

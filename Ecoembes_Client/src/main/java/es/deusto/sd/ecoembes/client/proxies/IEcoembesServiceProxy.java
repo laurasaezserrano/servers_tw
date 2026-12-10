@@ -1,10 +1,14 @@
 package es.deusto.sd.ecoembes.client.proxies;
 
+import java.time.LocalDate;
 import java.util.List;
 
-import es.deusto.sd.auctions.client.data.Article;
-import es.deusto.sd.auctions.client.data.Category;
-import es.deusto.sd.auctions.client.data.Credentials;
+import es.deusto.sd.ecoembes.client.data.DumpsterCreationDTO;
+import es.deusto.sd.ecoembes.client.data.DumpsterDTO;
+import es.deusto.sd.ecoembes.client.data.DumpsterUsageDTO;
+import es.deusto.sd.ecoembes.client.data.FillLevel;
+import es.deusto.sd.ecoembes.client.data.PlantCapacityDTO;
+import es.deusto.sd.ecoembes.client.data.RecyclingPlantDTO;
 
 public interface IEcoembesServiceProxy {
     String login(String email, String password);
