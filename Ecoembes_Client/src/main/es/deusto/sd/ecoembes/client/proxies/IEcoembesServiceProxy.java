@@ -1,27 +1,16 @@
 package es.deusto.sd.ecoembes.client.proxies;
 
 import java.util.List;
+import es.deusto.sd.ecoembes.client.data.*;
 
-import es.deusto.sd.auctions.client.data.Article;
-import es.deusto.sd.auctions.client.data.Category;
-import es.deusto.sd.auctions.client.data.Credentials;
-
-public interface IAuctionsServiceProxy {
-	// Method for user login
-	String login(Credentials credentials);
-
-	// Method for user logout
-	void logout(String token);
-
-	// Method to retrieve all categories
-	List<Category> getAllCategories();
-
-	// Method to retrieve articles by category name
-	List<Article> getArticlesByCategory(String categoryName, String currency);
-
-	// Method to get details of a specific article by ID
-	Article getArticleDetails(Long articleId, String currency);
-
-	// Method to place a bid on an article
-	void makeBid(Long articleId, Float amount, String currency, String token);
+public interface IEcoembesServiceProxy {
+    String login(String email, String password);
+    void logout(String token);
+    List<DumpsterDTO> getAllDumpsters(String token);
+    DumpsterDTO createDumpster(int dumpID, String location, int capacity, String token);
+    List<DumpsterDTO> getDumpsterStatus(String postCode, String date, String token);
+    List<DumpsterUsageDTO> getDumpsterUsage(int dumpID, String startDate, String endDate, String token);
+    List<RecyclingPlantDTO> getRecyclingPlants(String token);
+    float getRecyclingPlantCapacity(int plantId, String date, String token);
+    void assignDumpstersToPlant(int plantId, List<DumpsterDTO> dumpsters, String token);
 }
