@@ -26,7 +26,7 @@ public class PlasSBController {
     }
 
     @GetMapping("/capacity")
-    public ResponseEntity<CapacityDTO> getCapacity(@RequestParam LocalDate date) {
+    public ResponseEntity<CapacityDTO> getCapacity(@RequestParam("date") LocalDate date) {
         return service.getCapacity(date)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
