@@ -3,7 +3,10 @@ package es.deusto.sd.ecoembes.client.proxies;
 import java.io.IOException;
 import java.util.Properties;
 
+import org.springframework.context.annotation.Configuration;
+
 /** Loads the standalone clients' server URL from the same settings as the web client. */
+@Configuration
 public final class ClientConfiguration {
     private ClientConfiguration() { }
 
