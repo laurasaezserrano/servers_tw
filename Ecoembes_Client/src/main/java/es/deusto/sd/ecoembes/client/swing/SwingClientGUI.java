@@ -24,7 +24,6 @@ import es.deusto.sd.ecoembes.client.data.DumpsterCreationDTO;
 import es.deusto.sd.ecoembes.client.data.DumpsterDTO;
 import es.deusto.sd.ecoembes.client.data.DumpsterUsageDTO;
 import es.deusto.sd.ecoembes.client.data.FillLevel;
-import es.deusto.sd.ecoembes.client.data.PlantCapacityDTO;
 import es.deusto.sd.ecoembes.client.data.RecyclingPlantDTO;
 
 public class SwingClientGUI extends JFrame {
@@ -321,11 +320,10 @@ public class SwingClientGUI extends JFrame {
         try {
             long plantId = parsePositiveId(plantIdText, "Plant ID");
             LocalDate date = parseDate(dateText);
-            PlantCapacityDTO capacity = controller.getCapacity(plantId, date);
+            Float capacity = controller.getCapacity(plantId, date);
             outputArea.setText(capacity == null
                     ? "No capacity data found for plant #" + plantId + " on " + date + "."
-                    : "Plant #" + capacity.getPlantId() + " capacity on " + capacity.getDate()
-                            + ": " + capacity.getCapacityTons() + " tons.");
+                    : "Plant #" + plantId + " capacity on " + date + ": " + capacity + " tons.");
         } catch (Exception ex) {
             showError(ex);
         }

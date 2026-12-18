@@ -14,7 +14,6 @@ import es.deusto.sd.ecoembes.client.data.DumpsterDTO;
 import es.deusto.sd.ecoembes.client.data.DumpsterUsageDTO;
 import es.deusto.sd.ecoembes.client.data.FillLevel;
 import es.deusto.sd.ecoembes.client.data.LoginRequestDTO;
-import es.deusto.sd.ecoembes.client.data.PlantCapacityDTO;
 import es.deusto.sd.ecoembes.client.data.RecyclingPlantDTO;
 
 import org.springframework.http.MediaType;
@@ -109,13 +108,13 @@ public class HttpServiceProxy implements IEcoembesServiceProxy {
     }
 
     @Override
-    public PlantCapacityDTO getPlantCapacity(String token, long plantId, LocalDate date) {
+    public Float getPlantCapacity(String token, long plantId, LocalDate date) {
         try {
             return restClient.get()
                     .uri(baseUrl + "/dumpsters/recycling-plants/{p}/capacity?token={t}&date={d}",
                             plantId, token, date.toString())
                     .retrieve()
-                    .body(PlantCapacityDTO.class);
+                    .body(Float.class);
         } catch (HttpClientErrorException.NotFound e) {
             return null;
         }

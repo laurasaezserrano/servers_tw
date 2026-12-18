@@ -9,7 +9,6 @@ import es.deusto.sd.ecoembes.client.data.DumpsterCreationDTO;
 import es.deusto.sd.ecoembes.client.data.DumpsterDTO;
 import es.deusto.sd.ecoembes.client.data.DumpsterUsageDTO;
 import es.deusto.sd.ecoembes.client.data.FillLevel;
-import es.deusto.sd.ecoembes.client.data.PlantCapacityDTO;
 import es.deusto.sd.ecoembes.client.data.RecyclingPlantDTO;
 import es.deusto.sd.ecoembes.client.proxies.IEcoembesServiceProxy;
 
@@ -61,7 +60,7 @@ public class SwingClientController {
         return proxy.getRecyclingPlants(token);
     }
 
-    public PlantCapacityDTO getCapacity(long plantId, LocalDate date) {
+    public float getCapacity(long plantId, LocalDate date) {
         return proxy.getPlantCapacity(token, plantId, date);
     }
 
