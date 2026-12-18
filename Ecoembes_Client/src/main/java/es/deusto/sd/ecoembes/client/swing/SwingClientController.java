@@ -25,7 +25,12 @@ public class SwingClientController {
 
     public boolean login(String email, String password) {
         token = proxy.login(email, password);
-        return token != null;
+        if (token != null && !token.isBlank()) {
+            token = token.trim();
+            return true;
+        }
+        token = null;
+        return false;
     }
 
     public void logout() {
