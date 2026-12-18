@@ -5,8 +5,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.web.client.RestClient;
 
 @Configuration
-public final class ClientConfiguration {
-    private ClientConfiguration() { }
+public class ClientConfiguration {
     
     @Bean
     RestClient restClient(RestClient.Builder builder) {

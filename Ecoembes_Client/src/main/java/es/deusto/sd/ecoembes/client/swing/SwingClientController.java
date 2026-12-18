@@ -34,9 +34,10 @@ public class SwingClientController {
     }
 
     public void logout() {
-        if (token != null) {
-            proxy.logout(token);
-            token = null;
+    	String current = token;
+        token = null;
+        if (current != null) {
+            proxy.logout(current);
         }
     }
 
