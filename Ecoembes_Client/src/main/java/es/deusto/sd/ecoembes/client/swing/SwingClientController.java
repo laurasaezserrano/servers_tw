@@ -12,32 +12,44 @@ import es.deusto.sd.ecoembes.client.data.FillLevel;
 import es.deusto.sd.ecoembes.client.data.RecyclingPlantDTO;
 import es.deusto.sd.ecoembes.client.proxies.IEcoembesServiceProxy;
 
+/**
+ * Client controller: keeps the session (token) of the employee and calls the server through the service proxy.
+ * The GUI only talks to this class.
+ */
 @Component
 public class SwingClientController {
 
     private final IEcoembesServiceProxy proxy;
     private String token;
+    private String email;
 
     public SwingClientController(IEcoembesServiceProxy proxy) {
         this.proxy = proxy;
     }
 
     public boolean login(String email, String password) {
-        token = proxy.login(email, password);
-        if (token != null && !token.isBlank()) {
-            token = token.trim();
+        String received = proxy.login(email, password);
+        if (received != null && !received.isBlank()) {
+            token = received.trim();
+            this.email = email;
             return true;
         }
         token = null;
+        this.email = null;
         return false;
     }
 
     public void logout() {
-    	String current = token;
+        String current = token;
         token = null;
+        email = null;
         if (current != null) {
             proxy.logout(current);
         }
+    }
+
+    public String getEmail() {
+        return email;
     }
 
     public List<DumpsterDTO> getDumpsters() {
@@ -60,7 +72,8 @@ public class SwingClientController {
         return proxy.getRecyclingPlants(token);
     }
 
-    public float getCapacity(long plantId, LocalDate date) {
+    /** Capacity in tons, or null if the plant does not exist. */
+    public Float getCapacity(long plantId, LocalDate date) {
         return proxy.getPlantCapacity(token, plantId, date);
     }
 

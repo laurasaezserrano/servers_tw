@@ -1,11 +1,17 @@
 package es.deusto.sd.ecoembes.client.swing;
 
 import java.awt.BorderLayout;
+import java.awt.Cursor;
+import java.awt.Font;
 import java.awt.GridLayout;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.function.Consumer;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -19,6 +25,7 @@ import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.SwingWorker;
 
 import es.deusto.sd.ecoembes.client.data.DumpsterCreationDTO;
 import es.deusto.sd.ecoembes.client.data.DumpsterDTO;
@@ -26,23 +33,32 @@ import es.deusto.sd.ecoembes.client.data.DumpsterUsageDTO;
 import es.deusto.sd.ecoembes.client.data.FillLevel;
 import es.deusto.sd.ecoembes.client.data.RecyclingPlantDTO;
 
-public class SwingClientGUI extends JFrame {
+/**
+ * IAG - CLAUDE SUPPORT: This class is the Swing GUI of the Ecoembes staff desktop application.
+ * Swing GUI of the Ecoembes staff desktop application.
+ * The calls to the server run in a background thread (SwingWorker) so the window never freezes.
+ */
+public final class SwingClientGUI extends JFrame {
 
     private static final long serialVersionUID = 1L;
 
-    private final SwingClientController controller;
+    private static final String AUTOMATIC = "Automatic";
+
+    private final transient SwingClientController controller;
     private final JTextArea outputArea = new JTextArea(10, 50);
 
     public SwingClientGUI(SwingClientController controller) {
         this.controller = controller;
         setTitle("Ecoembes Client");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(700, 500);
+        setSize(760, 560);
         setLocationRelativeTo(null);
         outputArea.setEditable(false);
+        outputArea.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
         showLoginPanel();
     }
 
+    // ---------------------------------------------------------------- LOGIN
     private void showLoginPanel() {
         JTextField emailField = new JTextField();
         JPasswordField passwordField = new JPasswordField();
@@ -56,30 +72,30 @@ public class SwingClientGUI extends JFrame {
         form.add(new JLabel());
         form.add(loginButton);
 
-        loginButton.addActionListener(_ -> {
+        loginButton.addActionListener(e -> {
             String email = emailField.getText().trim();
             String password = new String(passwordField.getPassword());
             if (email.isEmpty() || password.isEmpty()) {
                 showError("Enter both email and password.");
                 return;
             }
-            try {
-                if (controller.login(email, password)) {
+            runAsync(() -> controller.login(email, password), ok -> {
+                if (ok) {
                     showWorkspace();
                 } else {
-                    showError("Login failed. Check your credentials.");
+                    showError("Login failed. Check your email and password.");
                 }
-            } catch (Exception ex) {
-                showError(ex);
-            }
+            });
         });
 
         JPanel wrapper = new JPanel(new BorderLayout());
         wrapper.setBorder(BorderFactory.createEmptyBorder(130, 150, 0, 150));
         wrapper.add(form, BorderLayout.NORTH);
         showPanel(wrapper);
+        getRootPane().setDefaultButton(loginButton); // Enter key = log in
     }
 
+    // ---------------------------------------------------------------- WORKSPACE
     private void showWorkspace() {
         JTabbedPane tabs = new JTabbedPane();
         tabs.addTab("Dumpsters", createDumpstersPanel());
@@ -87,18 +103,20 @@ public class SwingClientGUI extends JFrame {
         tabs.addTab("Recycling Plants", createPlantsPanel());
 
         JButton logoutButton = new JButton("Log out");
-        logoutButton.addActionListener(_ -> {
-            try {
-                controller.logout();
-            } catch (Exception ex) {
-                String detail = ex.getMessage() == null ? "server error" : ex.getMessage();
-                showError("Logged out locally, but the server request failed: " + detail);
-            }
-            showLoginPanel();
-        });
+        logoutButton.addActionListener(e -> runAsync(
+                () -> {
+                    controller.logout();
+                    return null;
+                },
+                result -> showLoginPanel(),
+                ex -> {
+                    // The local session is already closed even if the server could not be reached
+                    showLoginPanel();
+                    showError("Logged out locally, but the server request failed: " + messageOf(ex));
+                }));
 
         JPanel header = new JPanel(new BorderLayout());
-        header.add(new JLabel("Ecoembes Management"), BorderLayout.WEST);
+        header.add(new JLabel("Ecoembes Management  -  " + controller.getEmail()), BorderLayout.WEST);
         header.add(logoutButton, BorderLayout.EAST);
 
         outputArea.setText("Logged in. Use the tabs above to manage dumpsters and recycling plants.");
@@ -131,9 +149,9 @@ public class SwingClientGUI extends JFrame {
         form.add(new JLabel());
         form.add(createButton);
 
-        usageButton.addActionListener(_ -> showUsage(idField.getText(), startField.getText(), endField.getText()));
-        listButton.addActionListener(_ -> listDumpsters());
-        createButton.addActionListener(_ -> createDumpster());
+        usageButton.addActionListener(e -> showUsage(idField.getText(), startField.getText(), endField.getText()));
+        listButton.addActionListener(e -> listDumpsters());
+        createButton.addActionListener(e -> createDumpster());
         return wrapTop(form);
     }
 
@@ -150,7 +168,7 @@ public class SwingClientGUI extends JFrame {
         form.add(new JLabel());
         form.add(checkButton);
 
-        checkButton.addActionListener(_ -> checkStatus(postalCodeField.getText(), dateField.getText()));
+        checkButton.addActionListener(e -> checkStatus(postalCodeField.getText(), dateField.getText()));
         return wrapTop(form);
     }
 
@@ -174,15 +192,15 @@ public class SwingClientGUI extends JFrame {
         form.add(new JLabel());
         form.add(assignButton);
 
-        listButton.addActionListener(_ -> listPlants());
-        capacityButton.addActionListener(_ -> checkCapacity(plantIdField.getText(), dateField.getText()));
-        assignButton.addActionListener(_ -> assignDumpsters(plantIdField.getText(), dumpsterIdsField.getText()));
+        listButton.addActionListener(e -> listPlants());
+        capacityButton.addActionListener(e -> checkCapacity(plantIdField.getText(), dateField.getText()));
+        assignButton.addActionListener(e -> assignDumpsters(plantIdField.getText(), dumpsterIdsField.getText()));
         return wrapTop(form);
     }
 
+    // ---------------------------------------------------------------- ACTIONS
     private void listDumpsters() {
-        try {
-            List<DumpsterDTO> dumpsters = controller.getDumpsters();
+        runAsync(controller::getDumpsters, dumpsters -> {
             if (dumpsters == null || dumpsters.isEmpty()) {
                 outputArea.setText("No dumpsters found.");
                 return;
@@ -198,26 +216,25 @@ public class SwingClientGUI extends JFrame {
                   .append("\n");
             }
             outputArea.setText(sb.toString());
-        } catch (Exception ex) {
-            showError(ex);
-        }
+        });
     }
 
     private void createDumpster() {
         JTextField location = new JTextField();
         JTextField postalCode = new JTextField();
         JTextField capacity = new JTextField();
-        JTextField containers = new JTextField();
-        JComboBox<FillLevel> fillLevel = new JComboBox<>(FillLevel.values());
+        JTextField containers = new JTextField("0");
+        JComboBox<String> fillLevel = new JComboBox<>(
+                new String[] { AUTOMATIC, FillLevel.GREEN.name(), FillLevel.ORANGE.name(), FillLevel.RED.name() });
 
         JPanel form = new JPanel(new GridLayout(0, 2, 6, 6));
         form.add(new JLabel("Location:"));
         form.add(location);
         form.add(new JLabel("Postal code:"));
         form.add(postalCode);
-        form.add(new JLabel("Capacity:"));
+        form.add(new JLabel("Capacity (containers):"));
         form.add(capacity);
-        form.add(new JLabel("Containers:"));
+        form.add(new JLabel("Containers now:"));
         form.add(containers);
         form.add(new JLabel("Fill level:"));
         form.add(fillLevel);
@@ -228,46 +245,58 @@ public class SwingClientGUI extends JFrame {
             return;
         }
 
+        DumpsterCreationDTO dto;
         try {
             if (location.getText().isBlank() || postalCode.getText().isBlank()) {
                 throw new IllegalArgumentException("Location and postal code are required.");
             }
             int capacityValue = Integer.parseInt(capacity.getText().trim());
             int containerCount = Integer.parseInt(containers.getText().trim());
-            if (capacityValue <= 0 || containerCount < 0) {
-                throw new IllegalArgumentException("Capacity must be > 0 and containers cannot be negative.");
+            if (capacityValue <= 0 || containerCount < 0 || containerCount > capacityValue) {
+                throw new IllegalArgumentException("Capacity must be > 0 and containers must be between 0 and the capacity.");
             }
+            String selected = (String) fillLevel.getSelectedItem();
+            FillLevel level = AUTOMATIC.equals(selected) ? null : FillLevel.valueOf(selected); // null: the server derives it
 
-            DumpsterCreationDTO dto = new DumpsterCreationDTO(
-                    location.getText().trim(),
-                    postalCode.getText().trim(),
-                    capacityValue,
-                    containerCount,
-                    (FillLevel) fillLevel.getSelectedItem());
-
-            DumpsterDTO created = controller.createDumpster(dto);
-            outputArea.setText(created == null
-                    ? "Dumpster created."
-                    : "Created dumpster #" + created.getId() + " (" + created.getLocation() + ").");
+            dto = new DumpsterCreationDTO(location.getText().trim(), postalCode.getText().trim(),
+                    capacityValue, containerCount, level);
         } catch (NumberFormatException ex) {
             showError("Capacity and containers must be whole numbers.");
-        } catch (Exception ex) {
-            showError(ex);
+            return;
+        } catch (IllegalArgumentException ex) {
+            showError(ex.getMessage());
+            return;
         }
+
+        runAsync(() -> controller.createDumpster(dto), created -> outputArea.setText(created == null
+                ? "Dumpster created."
+                : "Created dumpster #" + created.getId() + " (" + created.getLocation() + ") with fill level "
+                        + created.getFillLevel() + "."));
     }
 
     private void showUsage(String idText, String startText, String endText) {
+        long id;
+        LocalDate start;
+        LocalDate end;
         try {
-            long id = parsePositiveId(idText, "Dumpster ID");
-            LocalDate start = parseDate(startText);
-            LocalDate end = parseDate(endText);
+            id = parsePositiveId(idText, "Dumpster ID");
+            start = parseDate(startText);
+            end = parseDate(endText);
             if (start.isAfter(end)) {
                 throw new IllegalArgumentException("Start date must not be after end date.");
             }
+        } catch (IllegalArgumentException ex) {
+            showError(ex.getMessage());
+            return;
+        }
 
-            List<DumpsterUsageDTO> usage = controller.getUsage(id, start, end);
-            if (usage == null || usage.isEmpty()) {
-                outputArea.setText("No usage records found for dumpster #" + id + ".");
+        runAsync(() -> controller.getUsage(id, start, end), usage -> {
+            if (usage == null) {
+                outputArea.setText("Dumpster #" + id + " does not exist.");
+                return;
+            }
+            if (usage.isEmpty()) {
+                outputArea.setText("No usage records for dumpster #" + id + " between " + start + " and " + end + ".");
                 return;
             }
             StringBuilder sb = new StringBuilder("Usage for dumpster #").append(id).append(":\n");
@@ -278,68 +307,103 @@ public class SwingClientGUI extends JFrame {
                   .append("\n");
             }
             outputArea.setText(sb.toString());
-        } catch (Exception ex) {
-            showError(ex);
-        }
+        });
     }
 
     private void checkStatus(String postalCodeText, String dateText) {
+        String postalCode = postalCodeText.trim();
+        LocalDate date;
         try {
-            String postalCode = postalCodeText.trim();
             if (postalCode.isEmpty()) {
                 throw new IllegalArgumentException("Enter a postal code.");
             }
-            LocalDate date = parseDate(dateText);
-            FillLevel status = controller.getStatus(postalCode, date);
-            outputArea.setText(status == null
-                    ? "No status found for " + postalCode + " on " + date + "."
-                    : "Status for " + postalCode + " on " + date + ": " + status);
-        } catch (Exception ex) {
-            showError(ex);
+            date = parseDate(dateText);
+        } catch (IllegalArgumentException ex) {
+            showError(ex.getMessage());
+            return;
         }
+
+        runAsync(() -> controller.getStatus(postalCode, date), status -> outputArea.setText(status == null
+                ? "No data for postal code " + postalCode + " on " + date + "."
+                : "Status of postal code " + postalCode + " on " + date + ": " + status));
     }
 
     private void listPlants() {
-        try {
-            List<RecyclingPlantDTO> plants = controller.getPlants();
+        runAsync(controller::getPlants, plants -> {
             if (plants == null || plants.isEmpty()) {
                 outputArea.setText("No recycling plants found.");
                 return;
             }
-            StringBuilder sb = new StringBuilder("Recycling plants:\n");
+            StringBuilder sb = new StringBuilder("Recycling plants (capacity today):\n");
             for (RecyclingPlantDTO p : plants) {
-                sb.append("ID ").append(p.getId()).append(" | ").append(p.getName()).append("\n");
+                sb.append("ID ").append(p.getId())
+                  .append(" | ").append(p.getName())
+                  .append(" | ").append(p.getLocation())
+                  .append(" | ").append(String.format(Locale.ROOT, "%.2f", p.getCapacity())).append(" tons")
+                  .append("\n");
             }
             outputArea.setText(sb.toString());
-        } catch (Exception ex) {
-            showError(ex);
-        }
+        });
     }
 
     private void checkCapacity(String plantIdText, String dateText) {
+        long plantId;
+        LocalDate date;
         try {
-            long plantId = parsePositiveId(plantIdText, "Plant ID");
-            LocalDate date = parseDate(dateText);
-            Float capacity = controller.getCapacity(plantId, date);
-            outputArea.setText(capacity == null
-                    ? "No capacity data found for plant #" + plantId + " on " + date + "."
-                    : "Plant #" + plantId + " capacity on " + date + ": " + capacity + " tons.");
-        } catch (Exception ex) {
-            showError(ex);
+            plantId = parsePositiveId(plantIdText, "Plant ID");
+            date = parseDate(dateText);
+        } catch (IllegalArgumentException ex) {
+            showError(ex.getMessage());
+            return;
         }
+
+        runAsync(() -> controller.getCapacity(plantId, date), capacity -> outputArea.setText(capacity == null
+                ? "Recycling plant #" + plantId + " does not exist."
+                : "Plant #" + plantId + " capacity on " + date + ": " + String.format(Locale.ROOT, "%.2f", capacity) + " tons."));
     }
 
     private void assignDumpsters(String plantIdText, String idsText) {
+        long plantId;
+        List<Long> ids;
         try {
-            long plantId = parsePositiveId(plantIdText, "Plant ID");
-            List<Long> ids = parseIds(idsText);
-            boolean ok = controller.assign(plantId, ids);
-            outputArea.setText(ok
-                    ? "Assigned dumpsters " + ids + " to plant #" + plantId + "."
-                    : "Assignment rejected.");
-        } catch (Exception ex) {
-            showError(ex);
+            plantId = parsePositiveId(plantIdText, "Plant ID");
+            ids = parseIds(idsText);
+        } catch (IllegalArgumentException ex) {
+            showError(ex.getMessage());
+            return;
         }
+
+        runAsync(() -> controller.assign(plantId, ids), ok -> outputArea.setText(ok
+                ? "Assigned dumpsters " + ids + " to plant #" + plantId + ". The plant has been notified."
+                : "The assignment was not accepted."));
+    }
+
+    // ---------------------------------------------------------------- HELPERS
+    /** Runs a server call in a background thread; the result is processed in the Swing thread. */
+    private <T> void runAsync(Callable<T> task, Consumer<T> onSuccess) {
+        runAsync(task, onSuccess, this::showError);
+    }
+
+    private <T> void runAsync(Callable<T> task, Consumer<T> onSuccess, Consumer<Throwable> onError) {
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        new SwingWorker<T, Void>() {
+            @Override
+            protected T doInBackground() throws Exception {
+                return task.call();
+            }
+
+            @Override
+            protected void done() {
+                setCursor(Cursor.getDefaultCursor());
+                try {
+                    onSuccess.accept(get());
+                } catch (ExecutionException ex) {
+                    onError.accept(ex.getCause() != null ? ex.getCause() : ex);
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+        }.execute();
     }
 
     private JPanel wrapTop(JPanel form) {
@@ -389,9 +453,13 @@ public class SwingClientGUI extends JFrame {
         repaint();
     }
 
-    private void showError(Exception ex) {
+    private String messageOf(Throwable ex) {
         String message = ex.getMessage();
-        showError(message == null || message.isBlank() ? "The server request failed." : message);
+        return message == null || message.isBlank() ? "The server request failed." : message;
+    }
+
+    private void showError(Throwable ex) {
+        showError(messageOf(ex));
     }
 
     private void showError(String message) {
