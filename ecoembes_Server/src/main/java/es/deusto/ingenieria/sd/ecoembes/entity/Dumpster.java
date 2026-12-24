@@ -28,7 +28,7 @@ public class Dumpster {
 	@Enumerated(EnumType.STRING)
 	private FillLevel fillLevel;
 	
-	@OneToMany(cascade = CascadeType.ALL, fetch = FetchType.EAGER)
+	@OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
 	private List<DumpsterUsage> usageHistory;
 	
 	public Dumpster() {
@@ -74,9 +74,14 @@ public class Dumpster {
 		this.usageHistory = usageHistory != null ? usageHistory : new ArrayList<>();
 	}
 	
+	/**
+	 * Updates the current state of the dumpster and stores it in the usage history.
+	 * Only one record per day is kept: a new update on the same day replaces the previous one.
+	 */
 	public void update(LocalDate date, int containers, FillLevel fillLevel) {
 		this.containers = containers;
 		this.fillLevel = fillLevel;
+		this.usageHistory.removeIf(u -> u.getDate().equals(date));
 		this.usageHistory.add(new DumpsterUsage(date, containers, fillLevel));
 	}
 
@@ -98,12 +103,13 @@ public class Dumpster {
 
 	public int getNumContainers() { return containers; }
 
+	/** Fill level reported on a day, or null if the sensor sent no data that day. */
 	public FillLevel getFillLevelByDate(LocalDate date) {
 		for (DumpsterUsage usage : usageHistory) {
 			if (usage.getDate().equals(date)) {
 				return usage.getFillLevel();
 			}
 		}
-		return FillLevel.GREEN;
+		return null;
 	}
 }

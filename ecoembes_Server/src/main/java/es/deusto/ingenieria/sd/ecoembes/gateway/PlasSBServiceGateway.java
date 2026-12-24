@@ -3,6 +3,7 @@ package es.deusto.ingenieria.sd.ecoembes.gateway;
 import java.time.LocalDate;
 import java.util.Map;
 
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 
 public class PlasSBServiceGateway implements IRecyclingPlantGateway {
@@ -22,6 +23,8 @@ public class PlasSBServiceGateway implements IRecyclingPlantGateway {
 				throw new IllegalStateException("Empty response from PlasSB");
 			}
 			return ((Number) response.get("capacity")).floatValue();
+		} catch (HttpClientErrorException.NotFound e) {
+			return 0f; // the plant has not published its capacity for that date (ContSocket also answers 0)
 		} catch (Exception e) {
 			throw new IllegalStateException("PlasSB not available: " + e.getMessage(), e);
 		}

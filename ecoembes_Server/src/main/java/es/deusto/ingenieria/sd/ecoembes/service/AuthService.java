@@ -1,48 +1,56 @@
 package es.deusto.ingenieria.sd.ecoembes.service;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.stereotype.Service;
 
+import es.deusto.ingenieria.sd.ecoembes.dao.EmployeeRepository;
 import es.deusto.ingenieria.sd.ecoembes.entity.Employee;
 
 @Service
 public class AuthService {
 
-	private Map<String, Employee> employees = new HashMap<>();
+	private final EmployeeRepository employeeRepository;
 
-	private Map<String, Employee> loggedEmployees = new HashMap<>();
+	// Server state: token -> logged employee
+	private final Map<String, Employee> loggedEmployees = new ConcurrentHashMap<>();
 
-	public AuthService() {
-		employees.put("laura@gmail.com", new Employee(1, "Laura", "laura@gmail.com", "1234"));
-		employees.put("carmen@gmail.com", new Employee(2, "Carmen", "carmen@gmail.com", "1234"));
-		employees.put("zaira@gmail.com", new Employee(3, "Zaira", "zaira@gmail.com", "1234"));
-		employees.put("jan@gmail.com", new Employee(4, "Jan", "jan@gmail.com", "1234"));
+	public AuthService(EmployeeRepository employeeRepository) {
+		this.employeeRepository = employeeRepository;
 	}
 
+	/** Returns a new token if the credentials are valid, or null otherwise. */
 	public String login(String email, String password) {
-		Employee employee = employees.get(email);
+		Optional<Employee> employee = employeeRepository.findByEmail(email);
 
-		if (employee == null || !employee.checkPassword(password)) {
+		if (employee.isEmpty() || !employee.get().checkPassword(password)) {
 			return null;
 		}
 
-		String token = String.valueOf(System.currentTimeMillis());
-		loggedEmployees.put(token, employee);
+		String token = generateToken();
+		loggedEmployees.put(token, employee.get());
 		return token;
 	}
 
 	public boolean logout(String token) {
-		if (loggedEmployees.containsKey(token)) {
-			loggedEmployees.remove(token);
-			return true;
-		}
-		return false;
+		return token != null && loggedEmployees.remove(token) != null;
 	}
 
 	public Optional<Employee> getEmployeeByToken(String token) {
+		if (token == null) {
+			return Optional.empty();
+		}
 		return Optional.ofNullable(loggedEmployees.get(token));
+	}
+
+	// The token is the timestamp of the login; if two logins happen in the same millisecond it is incremented
+	private synchronized String generateToken() {
+		long timestamp = System.currentTimeMillis();
+		while (loggedEmployees.containsKey(String.valueOf(timestamp))) {
+			timestamp++;
+		}
+		return String.valueOf(timestamp);
 	}
 }

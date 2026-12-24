@@ -38,14 +38,14 @@ public class RecyclingPlant {
 		this.id = id;
 		this.name = name;
 		this.location = location;
-		this.setCapacity(date, capacity);
+		this.capacityByDate.put(date, capacity);
 		this.date = date;
 	}
 	
 	public RecyclingPlant(String name, String location, float capacity, LocalDate date) {
 		this.name = name;
 		this.location = location;
-		this.setCapacity(date, capacity);
+		this.capacityByDate.put(date, capacity);
 		this.date = date;
 	}
 
