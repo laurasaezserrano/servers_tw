@@ -12,15 +12,19 @@ import es.deusto.ingenieria.sd.plasSB.entity.Capacity;
 @Configuration
 public class DataInitializer {
 
-    @Bean
-    CommandLineRunner initCapacities(CapacityRepository capacityRepository) {
-        return args -> {
-            if (capacityRepository.count() == 0) {
-                LocalDate today = LocalDate.now();
-                for (int i = 0; i < 30; i++) {
-                    capacityRepository.save(new Capacity(today.plusDays(i), 50.0));
-                }
-            }
-        };
-    }
+	private static final int DAYS = 30;
+	private static final double TONS_PER_DAY = 50.0;
+
+	@Bean
+	CommandLineRunner initCapacities(CapacityRepository capacityRepository) {
+		return args -> {
+			LocalDate today = LocalDate.now();
+			for (int i = 0; i < DAYS; i++) {
+				LocalDate date = today.plusDays(i);
+				if (capacityRepository.findByDate(date).isEmpty()) {
+					capacityRepository.save(new Capacity(date, TONS_PER_DAY));
+				}
+			}
+		};
+	}
 }

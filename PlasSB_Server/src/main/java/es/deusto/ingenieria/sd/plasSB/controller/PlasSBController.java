@@ -2,6 +2,7 @@ package es.deusto.ingenieria.sd.plasSB.controller;
 
 import java.time.LocalDate;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,7 +27,7 @@ public class PlasSBController {
     }
 
     @GetMapping("/capacity")
-    public ResponseEntity<CapacityDTO> getCapacity(@RequestParam("date") LocalDate date) {
+    public ResponseEntity<CapacityDTO> getCapacity(@RequestParam("date") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         return service.getCapacity(date)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
